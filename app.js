@@ -1221,40 +1221,119 @@ function standingsStories(){
   return stories.sort((a,b)=>b.priority-a.priority||a.group.localeCompare(b.group));
 }
 
+function upcomingLeagueStories(){
+  const resultKeys=new Set(state.results.map(r=>pairKey(r.group,r.p1,r.p2)));
+  const future=state.schedule
+    .filter(m=>!resultKeys.has(pairKey(m.group,m.p1,m.p2)))
+    .filter(m=>matchTime(m)>=Date.now())
+    .sort((a,b)=>matchTime(a)-matchTime(b));
+
+  const rowsByGroup={};
+  for(const g of "ABCDEFG"){
+    rowsByGroup[g]=state.standings.filter(x=>x.group===g).sort(compareRank);
+  }
+
+  const rowFor=(group,player)=>(rowsByGroup[group]||[]).find(x=>sheetKey(x.player)===sheetKey(player));
+
+  const strengthCandidates=future.map(m=>{
+    const a=rowFor(m.group,m.p1),b=rowFor(m.group,m.p2);
+    if(!a||!b)return null;
+    const unbeatenA=a.matches>=3&&a.losses===0;
+    const unbeatenB=b.matches>=3&&b.losses===0;
+    const perfectPair=unbeatenA&&unbeatenB;
+    const strongPair=a.matches>=3&&b.matches>=3&&a.winRate>=.67&&b.winRate>=.67;
+    if(!perfectPair&&!strongPair)return null;
+    const score=(perfectPair?100:70)+(a.wins+b.wins)*3+(a.setRatio+b.setRatio)*10;
+    return {m,a,b,score,perfectPair};
+  }).filter(Boolean).sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
+
+  let strength=null;
+  if(strengthCandidates[0]){
+    const {m,a,b,perfectPair}=strengthCandidates[0];
+    strength={
+      kind:"strength",
+      group:m.group,
+      title:perfectPair?"Perfect records collide in Group "+m.group:"Heavyweight meeting in Group "+m.group,
+      body:m.p1+" ("+a.wins+"–"+a.losses+") meets "+m.p2+" ("+b.wins+"–"+b.losses+") on "+fmtDate(m.date)+
+        (perfectPair
+          ?" — two unbeaten records, one table, and something has to give."
+          :" — two of the group’s strongest current records go head-to-head.")
+    };
+  }
+
+  const qualCandidates=future.map(m=>{
+    const rows=rowsByGroup[m.group]||[];
+    const a=rowFor(m.group,m.p1),b=rowFor(m.group,m.p2);
+    if(!a||!b)return null;
+    const ra=rows.findIndex(x=>sheetKey(x.player)===sheetKey(m.p1))+1;
+    const rb=rows.findIndex(x=>sheetKey(x.player)===sheetKey(m.p2))+1;
+    if(!ra||!rb)return null;
+    const nearLine=[ra,rb].some(r=>r>=2&&r<=4);
+    const bothRelevant=ra<=4&&rb<=4;
+    if(!nearLine||!bothRelevant)return null;
+    const score=90-Math.abs(ra-rb)*5+(a.matches>=3?4:0)+(b.matches>=3?4:0);
+    return {m,a,b,ra,rb,score};
+  }).filter(Boolean)
+    .filter(x=>!strength||pairKey(x.m.group,x.m.p1,x.m.p2)!==pairKey(strength.group,strength.title,strength.body))
+    .sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
+
+  let qualification=null;
+  const q=qualCandidates.find(x=>!strength||pairKey(x.m.group,x.m.p1,x.m.p2)!==pairKey(strength.group,strength.p1||"",strength.p2||""))||qualCandidates[0];
+  if(q){
+    qualification={
+      kind:"qualification",
+      group:q.m.group,
+      title:"Qualification watch in Group "+q.m.group,
+      body:q.m.p1+" and "+q.m.p2+" meet on "+fmtDate(q.m.date)+
+        " — both are close enough to the qualification places for this one to reshape the race."
+    };
+  }
+
+  return [strength,qualification].filter(Boolean);
+}
+
 function renderLeagueStories(){
   const panel=$("aroundLeaguePanel"),list=$("aroundLeague");
   if(!panel||!list)return;
 
   const standingStories=standingsStories();
+  const upcoming=upcomingLeagueStories();
   const chosen=[];
 
-  // Keep the section varied: one milestone, one group-race story, and one
-  // memorable match when the data supports all three.
+  // First show what is about to matter: one clash of strong records and one
+  // qualification-race match when available.
+  for(const story of upcoming){
+    if(chosen.length>=2)break;
+    if(chosen.some(x=>x.group===story.group&&x.kind===story.kind))continue;
+    chosen.push(story);
+  }
+
+  // Then keep one retrospective league moment: a clinched place first, otherwise
+  // a memorable completed match, otherwise the strongest current standings story.
   const milestone=standingStories.find(s=>s.priority>=120);
   if(milestone)chosen.push(milestone);
 
-  const race=standingStories.find(s=>s.priority<120&&(!milestone||s.group!==milestone.group));
-  if(race)chosen.push(race);
+  if(chosen.length<3){
+    const playedFiveGame=sortedResults(state.results)
+      .filter(r=>r.forfeit!=="Y"&&isFiveGameMatch(r))
+      .filter(r=>{
+        const pairs=(r.scores||[]).map(scorePair).filter(Boolean);
+        return pairs.length===5&&pairs.every(([a,b])=>a>0&&b>0);
+      })[0];
 
-  const playedFiveGame=sortedResults(state.results)
-    .filter(r=>r.forfeit!=="Y"&&isFiveGameMatch(r))
-    .filter(r=>{
-      const pairs=(r.scores||[]).map(scorePair).filter(Boolean);
-      return pairs.length===5&&pairs.every(([a,b])=>a>0&&b>0);
-    })[0];
-
-  if(playedFiveGame){
-    const pairs=playedFiveGame.scores.map(scorePair).filter(Boolean);
-    const fifth=pairs[4];
-    chosen.push({
-      priority:110,
-      group:playedFiveGame.group,
-      title:"A five-game battle in Group "+playedFiveGame.group,
-      body:playedFiveGame.p1+" and "+playedFiveGame.p2+
-        " traded momentum all the way to a deciding fifth"+
-        (fifth?" ("+fifth[0]+"–"+fifth[1]+")":"")+
-        " — one of the closest matches of the group stage so far."
-    });
+    if(playedFiveGame){
+      const pairs=playedFiveGame.scores.map(scorePair).filter(Boolean);
+      const fifth=pairs[4];
+      chosen.push({
+        kind:"result",
+        group:playedFiveGame.group,
+        title:"A five-game battle in Group "+playedFiveGame.group,
+        body:playedFiveGame.p1+" and "+playedFiveGame.p2+
+          " traded momentum all the way to a deciding fifth"+
+          (fifth?" ("+fifth[0]+"–"+fifth[1]+")":"")+
+          " — one of the closest matches of the group stage so far."
+      });
+    }
   }
 
   for(const s of standingStories){
