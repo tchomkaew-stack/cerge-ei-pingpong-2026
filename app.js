@@ -1252,6 +1252,7 @@ function upcomingLeagueStories(){
     const {m,a,b,perfectPair}=strengthCandidates[0];
     strength={
       kind:"strength",
+      key:pairKey(m.group,m.p1,m.p2),
       group:m.group,
       title:perfectPair?"Perfect records collide in Group "+m.group:"Heavyweight meeting in Group "+m.group,
       body:m.p1+" ("+a.wins+"–"+a.losses+") meets "+m.p2+" ("+b.wins+"–"+b.losses+") on "+fmtDate(m.date)+
@@ -1274,11 +1275,11 @@ function upcomingLeagueStories(){
     const score=90-Math.abs(ra-rb)*5+(a.matches>=3?4:0)+(b.matches>=3?4:0);
     return {m,a,b,ra,rb,score};
   }).filter(Boolean)
-    .filter(x=>!strength||pairKey(x.m.group,x.m.p1,x.m.p2)!==pairKey(strength.group,strength.title,strength.body))
+    .filter(x=>!strength||pairKey(x.m.group,x.m.p1,x.m.p2)!==strength.key)
     .sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
 
   let qualification=null;
-  const q=qualCandidates.find(x=>!strength||pairKey(x.m.group,x.m.p1,x.m.p2)!==pairKey(strength.group,strength.p1||"",strength.p2||""))||qualCandidates[0];
+  const q=qualCandidates[0];
   if(q){
     qualification={
       kind:"qualification",
