@@ -1221,6 +1221,52 @@ function standingsStories(){
   return stories.sort((a,b)=>b.priority-a.priority||a.group.localeCompare(b.group));
 }
 
+function qualificationSnapshot(rows){
+  const byGroup={};
+  for(const g of "ABCDEFG"){
+    byGroup[g]=rows.filter(x=>x.group===g&&x.matches>=3).sort(compareRank);
+  }
+  const automatic=[];
+  const thirds=[];
+  for(const g of "ABCDEFG"){
+    if(byGroup[g][0])automatic.push(sheetKey(byGroup[g][0].player));
+    if(byGroup[g][1])automatic.push(sheetKey(byGroup[g][1].player));
+    if(byGroup[g][2])thirds.push(byGroup[g][2]);
+  }
+  const wildcard=thirds.sort(compareRank).slice(0,2).map(x=>sheetKey(x.player));
+  return {
+    automatic:new Set(automatic),
+    wildcard:new Set(wildcard),
+    qualified:new Set([...automatic,...wildcard])
+  };
+}
+function hypotheticalStandings(match,winnerName){
+  return state.standings.map(x=>{
+    const copy={...x};
+    const isP1=sheetKey(x.player)===sheetKey(match.p1);
+    const isP2=sheetKey(x.player)===sheetKey(match.p2);
+    if(!isP1&&!isP2)return copy;
+    copy.matches=(copy.matches||0)+1;
+    if(sheetKey(x.player)===sheetKey(winnerName))copy.wins=(copy.wins||0)+1;
+    else copy.losses=(copy.losses||0)+1;
+    copy.winRate=copy.matches?copy.wins/copy.matches:0;
+    // Set ratio and point differential stay at their current values because the
+    // future scoreline is unknown. This keeps the scenario conservative.
+    return copy;
+  });
+}
+function qualificationImpact(match){
+  const s1=qualificationSnapshot(hypotheticalStandings(match,match.p1));
+  const s2=qualificationSnapshot(hypotheticalStandings(match,match.p2));
+  const changed=[...new Set([...s1.qualified,...s2.qualified])]
+    .filter(k=>s1.qualified.has(k)!==s2.qualified.has(k)).length;
+  const automaticChanged=[...new Set([...s1.automatic,...s2.automatic])]
+    .filter(k=>s1.automatic.has(k)!==s2.automatic.has(k)).length;
+  const wildcardChanged=[...new Set([...s1.wildcard,...s2.wildcard])]
+    .filter(k=>s1.wildcard.has(k)!==s2.wildcard.has(k)).length;
+  return {changed,automaticChanged,wildcardChanged,score:changed*20+automaticChanged*12+wildcardChanged*8};
+}
+
 function upcomingLeagueStories(){
   const resultKeys=new Set(state.results.map(r=>pairKey(r.group,r.p1,r.p2)));
   const future=state.schedule
@@ -1267,27 +1313,32 @@ function upcomingLeagueStories(){
     const rb=rows.findIndex(x=>sheetKey(x.player)===sheetKey(m.p2))+1;
     if(!ra||!rb)return null;
 
-    // Qualification tension is strongest around places 2–4, where automatic
-    // qualification and the third-place wildcard race can still move.
-    const aroundLine=[ra,rb].some(r=>r>=2&&r<=4);
-    const bothRelevant=ra<=4&&rb<=5;
-    if(!aroundLine||!bothRelevant)return null;
+    const impact=qualificationImpact(m);
+    if(impact.score<=0)return null;
 
-    const closeness=Math.max(0,12-Math.abs(ra-rb)*3);
-    const eligibility=(a.matches>=3?4:0)+(b.matches>=3?4:0);
-    const score=80+closeness+eligibility;
-    return {m,a,b,ra,rb,score,key:pairKey(m.group,m.p1,m.p2)};
+    // Prefer fixtures whose winner can actually alter automatic qualification
+    // or wildcard membership in the current scenario.
+    const relevance=(ra<=4?5:0)+(rb<=4?5:0);
+    return {
+      m,a,b,ra,rb,key:pairKey(m.group,m.p1,m.p2),
+      impact,
+      score:impact.score+relevance
+    };
   }).filter(Boolean)
     .filter(x=>!strengthKeys.has(x.key))
     .sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
 
-  const qualifications=qualCandidates.slice(0,3).map(({m,a,b,ra,rb,key})=>({
+  const qualifications=qualCandidates.slice(0,3).map(({m,key,impact})=>({
     kind:"qualification",
     key,
     group:m.group,
     title:"Qualification watch in Group "+m.group,
     body:m.p1+" and "+m.p2+" meet on "+fmtDate(m.date)+
-      " — with the top-two and wildcard picture still moving, this result could reshape the qualification race."
+      (impact.automaticChanged
+        ?" — depending on the winner, the current automatic-qualification picture changes."
+        :impact.wildcardChanged
+          ?" — depending on the winner, the current wildcard picture changes."
+          :" — this result changes who sits inside the current knockout field.")
   }));
 
   return {strengths,qualifications};
