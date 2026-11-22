@@ -1293,16 +1293,28 @@ function upcomingLeagueStories(){
     return {m,a,b,score,perfectPair,key:pairKey(m.group,m.p1,m.p2)};
   }).filter(Boolean).sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
 
-  const strengths=strengthCandidates.slice(0,3).map(({m,a,b,perfectPair,key})=>({
-    kind:"strength",
-    key,
-    group:m.group,
-    title:perfectPair?"Perfect records collide in Group "+m.group:"Heavyweight meeting in Group "+m.group,
-    body:m.p1+" ("+a.wins+"–"+a.losses+") meets "+m.p2+" ("+b.wins+"–"+b.losses+") on "+fmtDate(m.date)+
-      (perfectPair
-        ?" — two unbeaten records, one table, and something has to give."
-        :" — two of the group’s strongest current records go head-to-head.")
-  }));
+  const strengths=strengthCandidates.slice(0,3).map(({m,a,b,perfectPair,key},index)=>{
+    const perfectTitles=[
+      "Perfect records collide in Group "+m.group,
+      "Something has to give in Group "+m.group,
+      "Unbeaten head-to-head in Group "+m.group
+    ];
+    const perfectEndings=[
+      " — two unbeaten records, one table, and something has to give.",
+      " — both have been flawless so far; this is the match that finally separates them.",
+      " — neither has dropped a match yet, but that cannot still be true when this one is over."
+    ];
+    return {
+      kind:"strength",
+      key,
+      group:m.group,
+      title:perfectPair?perfectTitles[index%perfectTitles.length]:"Heavyweight meeting in Group "+m.group,
+      body:m.p1+" ("+a.wins+"–"+a.losses+") meets "+m.p2+" ("+b.wins+"–"+b.losses+") on "+fmtDate(m.date)+
+        (perfectPair
+          ?perfectEndings[index%perfectEndings.length]
+          :" — two of the group’s strongest current records go head-to-head.")
+    };
+  });
 
   const strengthKeys=new Set(strengths.map(x=>x.key));
   const qualCandidates=future.map(m=>{
