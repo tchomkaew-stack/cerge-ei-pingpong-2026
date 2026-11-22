@@ -1244,24 +1244,21 @@ function upcomingLeagueStories(){
     const strongPair=a.matches>=3&&b.matches>=3&&a.winRate>=.67&&b.winRate>=.67;
     if(!perfectPair&&!strongPair)return null;
     const score=(perfectPair?100:70)+(a.wins+b.wins)*3+(a.setRatio+b.setRatio)*10;
-    return {m,a,b,score,perfectPair};
+    return {m,a,b,score,perfectPair,key:pairKey(m.group,m.p1,m.p2)};
   }).filter(Boolean).sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
 
-  let strength=null;
-  if(strengthCandidates[0]){
-    const {m,a,b,perfectPair}=strengthCandidates[0];
-    strength={
-      kind:"strength",
-      key:pairKey(m.group,m.p1,m.p2),
-      group:m.group,
-      title:perfectPair?"Perfect records collide in Group "+m.group:"Heavyweight meeting in Group "+m.group,
-      body:m.p1+" ("+a.wins+"–"+a.losses+") meets "+m.p2+" ("+b.wins+"–"+b.losses+") on "+fmtDate(m.date)+
-        (perfectPair
-          ?" — two unbeaten records, one table, and something has to give."
-          :" — two of the group’s strongest current records go head-to-head.")
-    };
-  }
+  const strengths=strengthCandidates.slice(0,3).map(({m,a,b,perfectPair,key})=>({
+    kind:"strength",
+    key,
+    group:m.group,
+    title:perfectPair?"Perfect records collide in Group "+m.group:"Heavyweight meeting in Group "+m.group,
+    body:m.p1+" ("+a.wins+"–"+a.losses+") meets "+m.p2+" ("+b.wins+"–"+b.losses+") on "+fmtDate(m.date)+
+      (perfectPair
+        ?" — two unbeaten records, one table, and something has to give."
+        :" — two of the group’s strongest current records go head-to-head.")
+  }));
 
+  const strengthKeys=new Set(strengths.map(x=>x.key));
   const qualCandidates=future.map(m=>{
     const rows=rowsByGroup[m.group]||[];
     const a=rowFor(m.group,m.p1),b=rowFor(m.group,m.p2);
@@ -1269,28 +1266,31 @@ function upcomingLeagueStories(){
     const ra=rows.findIndex(x=>sheetKey(x.player)===sheetKey(m.p1))+1;
     const rb=rows.findIndex(x=>sheetKey(x.player)===sheetKey(m.p2))+1;
     if(!ra||!rb)return null;
-    const nearLine=[ra,rb].some(r=>r>=2&&r<=4);
-    const bothRelevant=ra<=4&&rb<=4;
-    if(!nearLine||!bothRelevant)return null;
-    const score=90-Math.abs(ra-rb)*5+(a.matches>=3?4:0)+(b.matches>=3?4:0);
-    return {m,a,b,ra,rb,score};
+
+    // Qualification tension is strongest around places 2–4, where automatic
+    // qualification and the third-place wildcard race can still move.
+    const aroundLine=[ra,rb].some(r=>r>=2&&r<=4);
+    const bothRelevant=ra<=4&&rb<=5;
+    if(!aroundLine||!bothRelevant)return null;
+
+    const closeness=Math.max(0,12-Math.abs(ra-rb)*3);
+    const eligibility=(a.matches>=3?4:0)+(b.matches>=3?4:0);
+    const score=80+closeness+eligibility;
+    return {m,a,b,ra,rb,score,key:pairKey(m.group,m.p1,m.p2)};
   }).filter(Boolean)
-    .filter(x=>!strength||pairKey(x.m.group,x.m.p1,x.m.p2)!==strength.key)
+    .filter(x=>!strengthKeys.has(x.key))
     .sort((x,y)=>y.score-x.score||matchTime(x.m)-matchTime(y.m));
 
-  let qualification=null;
-  const q=qualCandidates[0];
-  if(q){
-    qualification={
-      kind:"qualification",
-      group:q.m.group,
-      title:"Qualification watch in Group "+q.m.group,
-      body:q.m.p1+" and "+q.m.p2+" meet on "+fmtDate(q.m.date)+
-        " — both are close enough to the qualification places for this one to reshape the race."
-    };
-  }
+  const qualifications=qualCandidates.slice(0,3).map(({m,a,b,ra,rb,key})=>({
+    kind:"qualification",
+    key,
+    group:m.group,
+    title:"Qualification watch in Group "+m.group,
+    body:m.p1+" and "+m.p2+" meet on "+fmtDate(m.date)+
+      " — with the top-two and wildcard picture still moving, this result could reshape the qualification race."
+  }));
 
-  return [strength,qualification].filter(Boolean);
+  return {strengths,qualifications};
 }
 
 function renderLeagueStories(){
@@ -1300,21 +1300,25 @@ function renderLeagueStories(){
   const standingStories=standingsStories();
   const upcoming=upcomingLeagueStories();
   const chosen=[];
+  const usedKeys=new Set();
 
-  // First show what is about to matter: one clash of strong records and one
-  // qualification-race match when available.
-  for(const story of upcoming){
-    if(chosen.length>=2)break;
-    if(chosen.some(x=>x.group===story.group&&x.kind===story.kind))continue;
+  const addStory=story=>{
+    if(!story||chosen.length>=6)return;
+    if(story.key&&usedKeys.has(story.key))return;
     chosen.push(story);
-  }
+    if(story.key)usedKeys.add(story.key);
+  };
 
-  // Then keep one retrospective league moment: a clinched place first, otherwise
-  // a memorable completed match, otherwise the strongest current standings story.
+  // Two different dimensions of matches to watch.
+  upcoming.strengths.slice(0,2).forEach(addStory);
+  upcoming.qualifications.slice(0,2).forEach(addStory);
+
+  // Keep room for what has already happened, so the section remains both
+  // preview and recap rather than becoming a second schedule.
   const milestone=standingStories.find(s=>s.priority>=120);
-  if(milestone)chosen.push(milestone);
+  addStory(milestone);
 
-  if(chosen.length<3){
+  if(chosen.length<6){
     const playedFiveGame=sortedResults(state.results)
       .filter(r=>r.forfeit!=="Y"&&isFiveGameMatch(r))
       .filter(r=>{
@@ -1325,8 +1329,9 @@ function renderLeagueStories(){
     if(playedFiveGame){
       const pairs=playedFiveGame.scores.map(scorePair).filter(Boolean);
       const fifth=pairs[4];
-      chosen.push({
+      addStory({
         kind:"result",
+        key:"result:"+pairKey(playedFiveGame.group,playedFiveGame.p1,playedFiveGame.p2),
         group:playedFiveGame.group,
         title:"A five-game battle in Group "+playedFiveGame.group,
         body:playedFiveGame.p1+" and "+playedFiveGame.p2+
@@ -1338,13 +1343,13 @@ function renderLeagueStories(){
   }
 
   for(const s of standingStories){
-    if(chosen.length>=3)break;
+    if(chosen.length>=6)break;
     if(chosen.some(x=>x.group===s.group&&x.title===s.title))continue;
-    chosen.push(s);
+    addStory(s);
   }
 
   panel.hidden=!chosen.length;
-  list.innerHTML=chosen.slice(0,3).map(x=>
+  list.innerHTML=chosen.slice(0,6).map(x=>
     '<article class="league-story"><strong>'+esc(x.title)+'</strong><p>'+esc(x.body)+'</p></article>'
   ).join("");
 }
