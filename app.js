@@ -1382,12 +1382,20 @@ function renderLeagueStories(){
   addStory(milestone);
 
   if(chosen.length<6){
-    const playedFiveGame=sortedResults(state.results)
+    const fiveGameCandidates=sortedResults(state.results)
       .filter(r=>r.forfeit!=="Y"&&isFiveGameMatch(r))
       .filter(r=>{
         const pairs=(r.scores||[]).map(scorePair).filter(Boolean);
         return pairs.length===5&&pairs.every(([a,b])=>a>0&&b>0);
-      })[0];
+      })
+      .map(r=>{
+        const a=state.standings.find(x=>sheetKey(x.player)===sheetKey(r.p1));
+        const b=state.standings.find(x=>sheetKey(x.player)===sheetKey(r.p2));
+        const importance=(a?.wins||0)+(b?.wins||0)+((a?.winRate||0)+(b?.winRate||0))*4;
+        return {r,importance};
+      })
+      .sort((x,y)=>y.importance-x.importance);
+    const playedFiveGame=fiveGameCandidates[0]?.r;
 
     if(playedFiveGame){
       const pairs=playedFiveGame.scores.map(scorePair).filter(Boolean);
@@ -1396,11 +1404,11 @@ function renderLeagueStories(){
         kind:"result",
         key:"result:"+pairKey(playedFiveGame.group,playedFiveGame.p1,playedFiveGame.p2),
         group:playedFiveGame.group,
-        title:"A five-game battle in Group "+playedFiveGame.group,
+        title:"A five-game battle at the sharp end of Group "+playedFiveGame.group,
         body:playedFiveGame.p1+" and "+playedFiveGame.p2+
-          " traded momentum all the way to a deciding fifth"+
+          " went all the way to a deciding fifth"+
           (fifth?" ("+fifth[0]+"–"+fifth[1]+")":"")+
-          " — one of the closest matches of the group stage so far."
+          " — a result with real weight in the group-stage picture."
       });
     }
   }
