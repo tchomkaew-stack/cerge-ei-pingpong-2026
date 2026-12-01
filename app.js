@@ -1372,16 +1372,57 @@ function renderLeagueStories(){
     if(story.key)usedKeys.add(story.key);
   };
 
-  // Two different dimensions of matches to watch.
+  // 1) What is about to matter.
   upcoming.strengths.slice(0,2).forEach(addStory);
   upcoming.qualifications.slice(0,2).forEach(addStory);
 
-  // Keep room for what has already happened, so the section remains both
-  // preview and recap rather than becoming a second schedule.
-  const milestone=standingStories.find(s=>s.priority>=120);
+  // 2) Cross-group achievement: perfect 5–0 group stages deserve one shared
+  // headline instead of several repetitive qualification cards.
+  const perfectFinishers=state.standings
+    .filter(x=>x.matches===5&&x.wins===5&&x.losses===0)
+    .sort((a,b)=>a.group.localeCompare(b.group));
+  if(perfectFinishers.length){
+    addStory({
+      kind:"achievement",
+      key:"perfect-finishers:"+perfectFinishers.map(x=>sheetKey(x.player)).join("|"),
+      group:"",
+      title:perfectFinishers.length===1
+        ?perfectFinishers[0].player+" completes a perfect group stage"
+        :perfectFinishers.length+" perfect group stages",
+      body:perfectFinishers.map(x=>x.player+" (Group "+x.group+")").join(" · ")+
+        " — 5 matches, 5 wins, and a flawless group-stage record."
+    });
+  }
+
+  // 3) Find the tightest current three-way race near the top.
+  const tightRaces="ABCDEFG".split("").map(group=>{
+    const rows=state.standings.filter(x=>x.group===group&&x.matches>=3).sort(compareRank);
+    if(rows.length<3)return null;
+    const top=rows.slice(0,3);
+    const spread=top[0].wins-top[2].wins;
+    if(spread>1)return null;
+    return {group,top,spread};
+  }).filter(Boolean).sort((a,b)=>a.spread-b.spread||b.top[2].wins-a.top[2].wins);
+
+  if(tightRaces[0]){
+    const r=tightRaces[0];
+    addStory({
+      kind:"race",
+      key:"tight-race:"+r.group,
+      group:r.group,
+      title:"Three-way squeeze in Group "+r.group,
+      body:r.top.map(x=>x.player+" "+x.wins+"–"+x.losses).join(" · ")+
+        " — only one win separates the top three, so the final order is still very much alive."
+    });
+  }
+
+  // 4) Keep one qualification milestone if space remains.
+  const milestone=standingStories.find(s=>s.priority>=120&&!chosen.some(x=>x.group&&x.group===s.group));
   addStory(milestone);
 
+  // 5) One memorable completed match, weighted by standings relevance and recency.
   if(chosen.length<6){
+    const now=Date.now();
     const fiveGameCandidates=sortedResults(state.results)
       .filter(r=>r.forfeit!=="Y"&&isFiveGameMatch(r))
       .filter(r=>{
@@ -1392,9 +1433,12 @@ function renderLeagueStories(){
         const a=state.standings.find(x=>sheetKey(x.player)===sheetKey(r.p1));
         const b=state.standings.find(x=>sheetKey(x.player)===sheetKey(r.p2));
         const importance=(a?.wins||0)+(b?.wins||0)+((a?.winRate||0)+(b?.winRate||0))*4;
-        return {r,importance};
+        const t=new Date(r.date||"").getTime();
+        const ageDays=Number.isFinite(t)?Math.max(0,(now-t)/86400000):99;
+        const recency=Math.max(0,8-ageDays);
+        return {r,score:importance+recency};
       })
-      .sort((x,y)=>y.importance-x.importance);
+      .sort((x,y)=>y.score-x.score);
     const playedFiveGame=fiveGameCandidates[0]?.r;
 
     if(playedFiveGame){
@@ -1404,15 +1448,16 @@ function renderLeagueStories(){
         kind:"result",
         key:"result:"+pairKey(playedFiveGame.group,playedFiveGame.p1,playedFiveGame.p2),
         group:playedFiveGame.group,
-        title:"A five-game battle at the sharp end of Group "+playedFiveGame.group,
+        title:"Five games, right to the finish in Group "+playedFiveGame.group,
         body:playedFiveGame.p1+" and "+playedFiveGame.p2+
           " went all the way to a deciding fifth"+
           (fifth?" ("+fifth[0]+"–"+fifth[1]+")":"")+
-          " — a result with real weight in the group-stage picture."
+          " — one of the group stage’s most hard-fought finishes."
       });
     }
   }
 
+  // Fill any remaining space with the strongest non-duplicate standings story.
   for(const s of standingStories){
     if(chosen.length>=6)break;
     if(chosen.some(x=>x.group===s.group&&x.title===s.title))continue;
