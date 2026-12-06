@@ -38,12 +38,7 @@ if(u.pathname==="/api/organizer"){
  if(d.mode!=="list")return reply({ok:false,error:"Invalid action."},400);
  const {results}=await env.REGISTRATIONS.prepare("SELECT * FROM registrations WHERE sport=? ORDER BY name COLLATE NOCASE").bind(d.sport).all();return reply({ok:true,rows:results.map(unpack)})
 }
-if(["/api/health","/api/sheet","/api/score-status","/api/submit-score","/api/reschedule","/api/all-time-history","/api/availability"].includes(u.pathname)){
- if(request.method!=="GET"&&request.headers.get("origin")!==u.origin)return reply({ok:false,error:"Invalid origin."},403);
- const headers=new Headers(request.headers);headers.delete("cookie");headers.delete("authorization");headers.delete("host");if(request.method!=="GET")headers.set("origin",OLD);
- return fetch(OLD+u.pathname+u.search,{method:request.method,headers,body:["GET","HEAD"].includes(request.method)?undefined:await request.arrayBuffer(),redirect:"error"});
-}
-if(u.pathname==="/pingpong")return Response.redirect(u.origin+"/pingpong/",308);
+if(u.pathname==="/pingpong"||u.pathname.startsWith("/pingpong/"))return Response.redirect(OLD+"/",302);
 return env.ASSETS.fetch(request);
 }catch(e){return reply({ok:false,error:"The service could not complete your request. Please try again or contact the organizer."},500)}
 }};
