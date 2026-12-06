@@ -717,21 +717,35 @@ function renderProgress(){
 }
 function renderPlayerDashboard(players){
   const el=$("playerDashboard");
-  if(players.length!==1){el.innerHTML=players.length>1?'<p class="small-note">Multiple players match. Type more of the name for an individual summary.</p>':"";return}
-  const player=players[0],matches=state.schedule.filter(m=>m.p1===player||m.p2===player);
-  const played=matches.filter(m=>Boolean(resultForMatch(m))).length;
-  const standing=state.standings.find(x=>sheetKey(x.player)===sheetKey(player));
-  const group=state.groups.find(x=>x.player===player)?.group||matches[0]?.group||"";
-  const e=eligibleByGroup(),wc=wildcards();
-  const status=played>=3?qualificationStatus({player},e[group]||[],wc):"";
-  const qualification=played<3?played+" of 3 matches played toward knockout eligibility":
-    status==="Tie — decision pending"?status:
-    status==="Automatic position"?"Currently in an automatic qualifying position":
-    status==="Wildcard position"?"Currently in a wildcard qualifying position":"Knockout minimum reached · standings still evolving";
-  el.innerHTML='<div class="player-summary"><div class="player-summary-head"><div><span class="section-label">YOUR TOURNAMENT</span><h3>'+esc(player)+'</h3><p>Group '+esc(group)+' · '+esc(qualification)+'</p></div>'+
-    '<span class="player-match-counter">'+played+'/'+matches.length+' matches</span></div>'+
-    '<div class="player-summary-stats"><span><strong>'+(standing?.wins??0)+'</strong> wins</span><span><strong>'+(standing?.losses??0)+'</strong> losses</span>'+
-    '<span><strong>'+Math.max(0,matches.length-played)+'</strong> remaining</span><span><strong>'+Math.min(played,3)+'/3</strong> knockout minimum</span></div></div>';
+  if(players.length!==1){el.innerHTML="";return}
+  const player=players[0],key=sheetKey(player),matches=state.schedule.filter(m=>[sheetKey(m.p1),sheetKey(m.p2)].includes(key));
+  const played=matches.filter(m=>Boolean(resultForMatch(m))).length,remaining=Math.max(0,matches.length-played);
+  const standing=state.standings.find(x=>sheetKey(x.player)===key),group=standing?.group||matches[0]?.group||"";
+  const ranked=state.standings.filter(x=>x.group===group).sort(compareRank);
+  const position=ranked.findIndex(x=>sheetKey(x.player)===key);
+  const fresh=dataFreshness.schedule&&dataFreshness.results&&dataFreshness.standings;
+  const e=eligibleByGroup(),wc=wildcards(),status=qualificationStatus({player},e[group]||[],wc);
+  const official=state.knockout.filter(m=>m.round==="R16");
+  const officialComplete=official.length===8&&new Set(official.flatMap(m=>[sheetKey(m.p1),sheetKey(m.p2)])).size===16;
+  const officialPair=officialComplete?official.find(m=>[sheetKey(m.p1),sheetKey(m.p2)].includes(key)):null;
+  const provisional=provisionalR16Pairs().find(m=>[sheetKey(m.p1.player),sheetKey(m.p2.player)].includes(key));
+  const clinched=standing&&played>=3&&ranked.filter(x=>sheetKey(x.player)!==key&&x.wins+Math.max(0,5-x.matches)>=standing.wins).length<=1;
+  let qualification="",detail="",tone="neutral";
+  if(!fresh){qualification="Checking your qualification status";detail="Live standings are being checked. Refresh if the information remains unavailable."}
+  else if(officialComplete){qualification=officialPair?"Your Round of 16 place is confirmed":"Your group-stage journey is complete";detail=officialPair?"Opponent: "+(sheetKey(officialPair.p1)===key?officialPair.p2:officialPair.p1):"Thank you for being part of the league!";tone=officialPair?"positive":"neutral"}
+  else if(clinched){qualification="Top-two place secured";detail="Your qualification is secure based on recorded results, but the official bracket and seeding are not yet confirmed.";tone="positive"}
+  else if(played<3){qualification="Knockout eligibility not yet met";detail=played+" of 3 required recorded matches. Final qualification is still pending."}
+  else if(status==="Tie — decision pending"){qualification=status;detail="The organizer will resolve any exact tie before publishing the bracket."}
+  else if(status==="Automatic position"||status==="Wildcard position"){qualification=status==="Automatic position"?"Currently in an automatic qualifying position":"Currently in a wildcard qualifying position";detail="Provisional — final standings will be confirmed after the group-stage deadline."}
+  else{qualification="Currently outside the qualifying positions";detail="The official qualification list is not yet final. Thank you for taking part!"}
+  if(fresh&&!officialComplete&&provisional&&status!=="Tie — decision pending"){detail+=" Current provisional opponent: "+(sheetKey(provisional.p1.player)===key?provisional.p2.player:provisional.p1.player)+"."}
+  const groupPosition=position<0?"—":String(position+1)+(position===0?"st":position===1?"nd":position===2?"rd":"th");
+  const matchMessage=!fresh?"Check your match list below.":remaining?remaining+" match"+(remaining===1?"":"es")+" awaiting a recorded result.":"All your group-stage matches have recorded results — thank you!";
+  el.innerHTML='<div class="player-summary personal-status"><div class="player-summary-head"><div><span class="section-label">YOUR TOURNAMENT</span><h3>'+esc(player)+'</h3><p>Group '+esc(group)+'</p></div><span class="player-match-counter">'+played+'/'+matches.length+' recorded</span></div>'+
+  '<div class="personal-stats"><div><span>Record</span><strong>'+(standing?standing.wins+"–"+standing.losses:"—")+'</strong></div><div><span>Group position</span><strong>'+groupPosition+'</strong></div><div><span>Awaiting result</span><strong>'+remaining+'</strong></div></div>'+
+  '<div class="personal-qualification '+tone+'"><strong>'+esc(qualification)+'</strong><p>'+esc(detail)+'</p><button class="text-action" type="button" data-personal-view="knockout">View knockout bracket →</button></div>'+
+  '<div class="personal-next"><h4>Your next steps</h4><div class="personal-task"><div><strong>'+esc(matchMessage)+'</strong><p>'+(remaining?'Finish your outstanding matches and record scores by 18 December, 23:59 Prague time.':'Check your recorded scores for any mistakes.')+'</p></div><button type="button" class="mini-action" data-personal-scroll="myMatches">View matches</button></div>'+
+  '<div class="personal-task"><div><strong>Share your availability for 2027</strong><p>Optional for all participants · by 30 December, 23:59 Prague time.</p></div><button type="button" class="mini-action" data-personal-availability="'+esc(player)+'">Share availability</button></div></div></div>';
 }
 
 
@@ -1026,7 +1040,7 @@ function renderMyMatches(){
     (kind==="pending"?'<p class="player-fixture-hint">Scheduled time passed. The match may have been rearranged or its result not yet recorded.</p>':"")+
     '<div class="player-fixture-list">'+items.map(m=>playerMatchCard(m,player)).join("")+'</div></section>':"";
   el.innerHTML=matches.length
-    ?group("Upcoming matches",upcoming,"upcoming")+group("Awaiting update",pending,"pending")+group("Completed matches",completed,"completed")
+    ?group("Remaining matches · arranged time",upcoming,"upcoming")+group("Awaiting result",pending,"pending")+group("Recorded results",completed,"completed")
     :'<p class="muted-empty">No group-stage fixtures found for this player.</p>';
 }
 
@@ -1973,3 +1987,5 @@ form.addEventListener("submit",async e=>{e.preventDefault();if(!enabled)return;b
 loadAvailability();})();
 
 ;document.querySelector('.winter-link')?.addEventListener('click',()=>{const d=document.getElementById('availabilityDetails');if(d)d.open=true;});
+
+;document.getElementById("playerDashboard")?.addEventListener("click",e=>{const btn=e.target.closest("button");if(!btn)return;if(btn.dataset.personalView){openView(btn.dataset.personalView);return}if(btn.dataset.personalScroll){document.getElementById(btn.dataset.personalScroll)?.scrollIntoView({behavior:"smooth",block:"start"});return}if(btn.dataset.personalAvailability){const select=document.getElementById("availabilityName"),details=document.getElementById("availabilityDetails");if(select){const option=[...select.options].find(x=>sheetKey(x.value)===sheetKey(btn.dataset.personalAvailability));if(option)select.value=option.value}if(details)details.open=true;document.getElementById("availabilityPanel")?.scrollIntoView({behavior:"smooth",block:"start"});}});
