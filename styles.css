@@ -1641,3 +1641,20 @@ footer{line-height:1.5}
 .availability-track i{display:block;height:100%;background:var(--navy);border-radius:8px}
 .winter-thanks{border-left:3px solid var(--gold-bright)}.winter-thanks>strong{color:var(--navy)}
 @media(max-width:560px){.winter-stars{font-size:.85rem;letter-spacing:.35rem;opacity:.5}.winter-dates{gap:7px}.winter-dates>div{padding:10px}.winter-dates strong{font-size:1.1rem}.availability-row{grid-template-columns:90px 1fr 45px;gap:6px}}
+
+/* Christmas edition: festive details, restrained content. */
+.holiday-garland{position:absolute;top:0;right:2%;width:min(360px,35vw);height:auto;z-index:2;pointer-events:none}
+.holiday-snow{position:absolute;right:3%;bottom:16%;font-size:1.35rem;letter-spacing:1.1rem;color:#fff;opacity:.38;pointer-events:none}
+.holiday-snow span{color:var(--gold-bright);font-size:.8em}
+.winter-update{position:relative;overflow:hidden;border-top:1px solid var(--line);border-left:4px solid var(--gold-bright)}
+.winter-update::after{content:"❄";position:absolute;right:22px;top:15px;color:var(--gold-bright);font-size:2rem;opacity:.55;pointer-events:none}
+.winter-update .winter-flake{display:none}
+.winter-update h2{padding-right:36px}
+.availability-disclosure>summary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:var(--crimson);color:white;padding:10px 16px;border-radius:10px;font-weight:800;cursor:pointer;list-style:none}
+.availability-disclosure>summary::-webkit-details-marker{display:none}
+.availability-disclosure[open]>summary{margin-bottom:16px;background:var(--navy)}
+.availability-disclosure>summary::after{content:" +";margin-left:10px}
+.availability-disclosure[open]>summary::after{content:" −"}
+.winter-thanks{position:relative;border-left:3px solid var(--gold-bright)}
+.winter-thanks::after{content:"✧  ❄  ✧";display:block;color:var(--gold-bright);text-align:center;letter-spacing:.5rem;margin-top:12px}
+@media(max-width:700px){.holiday-garland{width:150px;right:8px;opacity:.8}.holiday-snow{display:none}.winter-update::after{font-size:1.5rem;right:12px}}

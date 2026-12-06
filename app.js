@@ -996,33 +996,7 @@ function renderFeaturedRematches(){
 function homepageVisibleResults(results){
   return sortedResults(results.filter(r=>String(r.forfeit||"").trim().toUpperCase()!=="Y")).slice(0,6);
 }
-function renderHome(){
-  const done=new Set(state.results.map(r=>pairKey(r.group,r.p1,r.p2)));
-  const remaining=state.schedule.filter(m=>!done.has(pairKey(m.group,m.p1,m.p2)));
-  const now=Date.now();
-  const future=remaining.filter(m=>matchTime(m)>=now).sort((a,b)=>matchTime(a)-matchTime(b));
-  const past=remaining.filter(m=>matchTime(m)<now).sort((a,b)=>matchTime(b)-matchTime(a));
-  const next=[...future,...past].slice(0,6);
-  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-  const part=t=>parts.find(x=>x.type===t)?.value||"";
-  const pragueDay=part("year")+"-"+part("month")+"-"+part("day");
-  const upcomingToday=next.filter(m=>m.date===pragueDay&&matchTime(m)>=now);
-  const other=next.filter(m=>!upcomingToday.includes(m));
-  const cards=items=>items.map(m=>matchCard(m)+(matchTime(m)<now?'<div class="match-schedule-note">Scheduled time passed · result pending or match rescheduled</div>':"")).join("");
-  $("nextMatches").innerHTML=next.length?
-    (upcomingToday.length?'<div class="match-period-label">Today · Prague time</div>'+cards(upcomingToday):"")+
-    (other.length?'<div class="match-period-label">'+(upcomingToday.length?"Coming up / awaiting updates":"Next fixtures · Prague time")+'</div>'+cards(other):"")
-    :"All group-stage matches completed.";
-  const latest=homepageVisibleResults(state.results);
-  $("latestResults").innerHTML=latest.length?latest.map(r=>
-    '<div class="result-card"><div class="match-meta">'+(r.date?esc(fmtDate(r.date))+' · ':'')+'Group '+esc(r.group)+'</div>'+
-    '<div><strong>'+esc(r.winner)+'</strong> won'+(resultScoreSummary(r)==="Result recorded"?"":" "+esc(resultScoreSummary(r)))+
-    (isFiveGameMatch(r)?' <span class="close-match-tag">Five-game thriller</span>':"")+'</div>'+
-    '<div class="small-note">'+esc(r.p1)+' vs '+esc(r.p2)+'</div></div>').join(""):"No results recorded yet.";
-  renderProgress();
-  renderLeagueStories();
-  renderMyMatches();
-}
+function renderHome(){renderProgress();renderLeagueStories();renderMyMatches();}
 function renderMyMatches(){
   const q=sheetKey($("homePlayerSearch").value),el=$("myMatches");
   if(q.length<2){el.innerHTML="";$("playerDashboard").innerHTML="";return}
@@ -1997,3 +1971,5 @@ let enabled=false;
 async function loadAvailability(){try{const r=await fetch("/api/availability",{cache:"no-store"}),d=await r.json();if(!r.ok||!d.ok)throw Error();enabled=!d.closed;button.disabled=!enabled;progress.textContent=d.responses+" of "+d.total+" participants have shared their availability."+(d.closed?" Survey closed.":"");summary.replaceChildren();if(d.cumulative.length){const heading=document.createElement("p");heading.className="small-note";heading.textContent="All respondents · cumulative availability (not confirmed qualifiers)";summary.append(heading);d.cumulative.forEach((v,i)=>{const row=document.createElement("div");row.className="availability-row";const label=document.createElement("span");label.textContent=labels[i];const track=document.createElement("span");track.className="availability-track";const fill=document.createElement("i");fill.style.width=(100*v.count/d.total)+"%";track.append(fill);const count=document.createElement("span");count.textContent=v.count+"/"+d.total;row.append(label,track,count);summary.append(row);});}}catch{enabled=false;button.disabled=true;progress.textContent="Availability survey temporarily unavailable. Please try refreshing.";}}
 form.addEventListener("submit",async e=>{e.preventDefault();if(!enabled)return;button.disabled=true;feedback.textContent="Saving…";try{const r=await fetch("/api/availability",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({player:document.getElementById("availabilityName").value,week:document.getElementById("availabilityWeek").value,note:document.getElementById("availabilityNote").value})}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Could not save.");feedback.textContent="Thank you! Your availability has been saved. You can submit again if your plans change.";await loadAvailability();}catch(e){feedback.textContent=e.message;button.disabled=!enabled;}});
 loadAvailability();})();
+
+;document.querySelector('.winter-link')?.addEventListener('click',()=>{const d=document.getElementById('availabilityDetails');if(d)d.open=true;});
