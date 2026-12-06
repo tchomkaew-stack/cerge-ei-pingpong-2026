@@ -1614,3 +1614,30 @@ footer{line-height:1.5}
 .bracket-match-provisional:disabled{opacity:1}
 .bracket-seed{display:inline-block;min-width:22px;color:#8b6d1f;font-size:.68rem;font-weight:850}
 .knockout-preview-note strong{color:#8a5b13}
+
+/* Seasonal accents in the existing palette. */
+.winter-stars{position:absolute;right:4%;top:12px;color:var(--gold-bright);opacity:.65;font-size:1.15rem;letter-spacing:.8rem;pointer-events:none}
+.winter-update{border-top:3px solid var(--gold-bright);background:var(--card)}
+.winter-update h2,.winter-thanks h2,.availability-panel h2{color:var(--navy);margin-top:7px}
+.winter-flake{color:var(--gold-bright);font-size:.9em}
+.winter-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.winter-dates>div{background:var(--bg);border-radius:10px;padding:13px 15px;display:grid;gap:4px}
+.winter-dates span,.winter-dates small{color:var(--muted);font-size:.8rem}
+.winter-dates strong{color:var(--navy);font-size:1.35rem}
+.winter-update details{border-top:1px solid var(--line);padding-top:12px;font-size:.9rem}
+.winter-update summary{cursor:pointer;color:var(--navy);font-weight:750}
+.winter-link{display:inline-block;margin-top:12px;color:var(--crimson);font-weight:800}
+.availability-panel{scroll-margin-top:85px}
+.availability-panel form{display:grid;gap:9px;max-width:680px}
+.availability-panel label{font-weight:750;font-size:.9rem;color:var(--navy)}
+.availability-panel select,.availability-panel textarea{width:100%;min-width:0;font:inherit;border:1px solid #cbd4df;border-radius:10px;background:white;padding:11px 12px;color:var(--ink)}
+.availability-panel textarea{resize:vertical}
+.availability-panel button{justify-self:start;cursor:pointer;border-radius:10px}
+.availability-panel button:disabled{opacity:.55;cursor:not-allowed}
+.availability-panel form p{margin:4px 0}
+.availability-summary{margin-top:12px;display:grid;gap:7px;max-width:680px}
+.availability-row{display:grid;grid-template-columns:105px 1fr 60px;align-items:center;gap:10px;font-size:.8rem;color:var(--muted)}
+.availability-track{height:8px;background:var(--bg);border-radius:8px;overflow:hidden}
+.availability-track i{display:block;height:100%;background:var(--navy);border-radius:8px}
+.winter-thanks{border-left:3px solid var(--gold-bright)}.winter-thanks>strong{color:var(--navy)}
+@media(max-width:560px){.winter-stars{font-size:.85rem;letter-spacing:.35rem;opacity:.5}.winter-dates{gap:7px}.winter-dates>div{padding:10px}.winter-dates strong{font-size:1.1rem}.availability-row{grid-template-columns:90px 1fr 45px;gap:6px}}

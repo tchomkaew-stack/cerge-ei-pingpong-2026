@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="CERGE-EI Ping Pong League 2026 tournament hub: schedule, standings, groups, results and rules.">
 <title>CERGE-EI Ping Pong League 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261120-knockout-preview">
+  <link rel="stylesheet" href="styles.css?v=20261206-winter">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to tournament content</a>
-<header class="hero">
+<header class="hero"><span class="winter-stars" aria-hidden="true">✧ · ❄ · ✦</span>
   <div class="hero-court" aria-hidden="true"></div>
   <!-- Stylized Charles Bridge: stone arches, bridge towers, statues, Prague Castle behind. -->
   <svg class="hero-prague-art" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -129,11 +129,7 @@
 
 
 
-<div class="write-warning-banner write-functions-ok" role="status" aria-label="Group-stage reminder">
-  <strong>Almost there — please finish your remaining group-stage matches as soon as you can.</strong>
-  <span>If you have already played a match, please take a quick look and make sure the result was recorded correctly.</span>
-  <span>You can record scores or update match times directly on the website. The <a href="https://docs.google.com/spreadsheets/d/1tbDsjuuQhpLPLtzR5w14DlT-D1HK4slx4iFtcWjfhyI/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Google Sheet</a> is still available too.</span>
-</div>
+
 
 <aside id="notificationPanel" class="notification-panel" aria-label="Tournament notifications" hidden>
   <div class="notification-panel-head">
@@ -157,7 +153,8 @@
       <button id="refreshBtn" class="secondary-btn" type="button">Refresh</button>
     </div>
 
-    <section class="panel player-finder">
+    <section class="panel winter-update"><span class="section-label">THE NEXT CHAPTER · CHRISTMAS 2026</span><h2>One last rally before Christmas <span class="winter-flake" aria-hidden="true">❄</span></h2><p>Let’s wrap up the group stage before the holidays. The road to the championship continues in 2027, with knockout matches arranged around players’ availability.</p><div class="winter-dates"><div><span>Group-stage deadline</span><strong>18 December</strong><small>23:59 Prague time</small></div><div><span>Availability survey deadline</span><strong>30 December</strong><small>23:59 Prague time</small></div></div><p>Please complete outstanding matches and double-check that every played match has been recorded correctly. The official Round of 16 will be confirmed after the results have been reviewed.</p><details><summary>How will the group stage be finalized?</summary><p>After 18 December, there will be no further group-stage extension. If you have difficulty arranging a match, contact the Sports Representative before the deadline. Walkovers may be awarded following organizer review; other unresolved matches will remain unplayed. Existing qualification and ranking rules, including the minimum of three completed matches, still apply. The official bracket is planned for 20 December, subject to results review.</p></details><a class="winter-link" href="#availabilityPanel">Share your availability →</a></section>
+<section class="panel player-finder">
       <div class="finder-copy">
         <span class="section-label">PLAYER QUICK ACCESS</span>
         <h2>Find your matches</h2>
@@ -198,8 +195,10 @@
 
 
 
-    <section id="aroundLeaguePanel" class="panel around-league" aria-label="Tournament highlights and milestones" hidden>
-      <div class="section-heading"><div><span class="section-label">AROUND THE LEAGUE</span><h2>Little moments, big matches</h2><p>A few stories worth following as the group stage takes shape.</p></div></div>
+    <section id="availabilityPanel" class="panel availability-panel"><span class="section-label">KNOCKOUT PLANNING · 2027</span><h2>When can you play again?</h2><p>All 42 participants are welcome to respond. This is an availability survey, not a vote. We will use the actual qualifiers’ responses to arrange a flexible Round of 16 playing window.</p><p id="availabilityProgress" class="small-note" aria-live="polite">Checking responses…</p><form id="availabilityForm"><label for="availabilityName">Your name</label><select id="availabilityName" required><option value="">Select your name</option><option>Andrej Kameništiak</option><option>Arman Kazemi</option><option>Artur Tymoshenko</option><option>Camilo Gomez</option><option>Caner Kilic</option><option>Ctirad Slavik</option><option>David Mora</option><option>Davit Asatryan</option><option>Duy Minh Do</option><option>Ella Sargsyan</option><option>Farhang Shirkhani</option><option>Filip Bobek</option><option>Filip Galla</option><option>Filip Matejka</option><option>Filip Pertold</option><option>Filipa Osorio</option><option>František Ježek</option><option>Gayane Baghumyan</option><option>Jakub Šichta</option><option>Jan Leher</option><option>Jonas Tomkin</option><option>José Gómez</option><option>Julie Chytilová</option><option>Marek Kapička</option><option>Martina Jakubův</option><option>Matous Vodenka</option><option>Maxi Guennewig</option><option>Michael Schulz</option><option>Michal Bauer</option><option>Morteza Nasiri</option><option>Nazar Rudyi</option><option>Saba Khizanishvili</option><option>Shafin Shabir</option><option>Shehzada G. Abbas</option><option>Stephanie Ettmeier</option><option>Stephanie Halamek</option><option>Tomas Haufer</option><option>Tomáš Konečný</option><option>Tomáš Pavela</option><option>Václav Jeřábek</option><option>Winnie Njoroge</option><option>Yaroslav Korobka</option></select><label for="availabilityWeek">From which week will you be available to play?</label><select id="availabilityWeek" required><option value="">Choose your earliest available week</option><option value="2027-01-04">4–10 January</option><option value="2027-01-11">11–17 January</option><option value="2027-01-18">18–24 January</option><option value="2027-01-25">25–31 January</option><option value="2027-02-01">1–7 February</option><option value="2027-02-08">8 February or later</option><option value="unsure">Not sure yet</option></select><label for="availabilityNote">Scheduling constraints (optional)</label><textarea id="availabilityNote" maxlength="400" rows="2" placeholder="For example: available from Wednesday, or only on certain weekdays"></textarea><p class="small-note">Individual responses are private to the organizer. Please submit only for yourself. You can resubmit to update your response until 30 December, 23:59 Prague time.</p><button class="nav-action nav-action-primary" id="availabilitySubmit" type="submit" disabled>Save my availability</button><p id="availabilityFeedback" role="status"></p></form><div id="availabilitySummary" class="availability-summary" aria-live="polite"></div></section>
+<section class="panel winter-thanks"><span class="section-label">42 PLAYERS · 7 GROUPS · ONE COMMUNITY</span><h2>More than just a tournament</h2><p>As we approach the end of the group stage, a huge thank you to everyone who has been part of this year’s league. Whether your journey continues into the knockout stage or ends with the group stage, your participation has helped make this tournament something special.</p><p>Beyond scores and standings, this league is about meeting new people, sharing a few laughs and bringing our CERGE-EI community a little closer together. We look forward to seeing you again — as a player, supporter or future champion.</p><strong>Wishing everyone a wonderful Christmas break and a Happy New Year!</strong></section>
+<section id="aroundLeaguePanel" class="panel around-league" aria-label="Tournament highlights and milestones" hidden>
+      <div class="section-heading"><div><span class="section-label">AROUND THE LEAGUE</span><h2>Little moments, big matches</h2><p>A few stories worth following as the group stage approaches its final chapter.</p></div></div>
       <div id="aroundLeague" class="league-story-list"></div>
     </section>
 
@@ -635,7 +634,7 @@
   <p>CERGE-EI Ping Pong League 2026 · Made for the CERGE-EI community in Prague</p>
 </footer>
 
-<script src="app.js?v=20261120-knockout-preview"></script>
+<script src="app.js?v=20261206-winter"></script>
 <!-- deploy-refresh: 2026-11-02T17:20+01:00 -->
 </body>
 </html>

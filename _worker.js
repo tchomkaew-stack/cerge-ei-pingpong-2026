@@ -6,6 +6,25 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if(url.pathname==="/api/availability"){
+      const roster=["Andrej Kameništiak","Arman Kazemi","Artur Tymoshenko","Camilo Gomez","Caner Kilic","Ctirad Slavik","David Mora","Davit Asatryan","Duy Minh Do","Ella Sargsyan","Farhang Shirkhani","Filip Bobek","Filip Galla","Filip Matejka","Filip Pertold","Filipa Osorio","František Ježek","Gayane Baghumyan","Jakub Šichta","Jan Leher","Jonas Tomkin","José Gómez","Julie Chytilová","Marek Kapička","Martina Jakubův","Matous Vodenka","Maxi Guennewig","Michael Schulz","Michal Bauer","Morteza Nasiri","Nazar Rudyi","Saba Khizanishvili","Shafin Shabir","Shehzada G. Abbas","Stephanie Ettmeier","Stephanie Halamek","Tomas Haufer","Tomáš Konečný","Tomáš Pavela","Václav Jeřábek","Winnie Njoroge","Yaroslav Korobka"],weeks=["2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","unsure"],deadline=Date.parse("2026-12-30T23:59:59+01:00");
+      const reply=(data,status=200)=>Response.json(data,{status,headers:{"cache-control":"no-store"}});
+      if(!env.AVAILABILITY)return reply({ok:false,error:"Survey temporarily unavailable."},503);
+      try{
+        if(request.method==="GET"){
+          const listed=await env.AVAILABILITY.list({prefix:"player:"});
+          const records=(await Promise.all(listed.keys.map(k=>env.AVAILABILITY.get(k.name,"json")))).filter(x=>x&&roster.includes(x.player)&&weeks.includes(x.week));
+          return reply({ok:true,closed:Date.now()>deadline,total:roster.length,responses:records.length,cumulative:records.length>=5?weeks.slice(0,6).map(week=>({week,count:records.filter(x=>x.week!=="unsure"&&x.week<=week).length})):[]});
+        }
+        if(request.method!=="POST")return reply({ok:false,error:"Method not allowed."},405);
+        if(Date.now()>deadline)return reply({ok:false,error:"Survey closed."},403);
+        if(request.headers.get("origin")!==url.origin)return reply({ok:false,error:"Invalid origin."},403);
+        const raw=await request.text();if(raw.length>2500)return reply({ok:false,error:"Submission too large."},413);
+        const d=JSON.parse(raw);
+        if(!d||!roster.includes(d.player)||!weeks.includes(d.week)||typeof d.note!=="string"||d.note.length>400)return reply({ok:false,error:"Please choose your name and availability."},400);
+        await env.AVAILABILITY.put("player:"+d.player,JSON.stringify({player:d.player,week:d.week,note:d.note.trim(),updatedAt:new Date().toISOString()}));return reply({ok:true});
+      }catch{return reply({ok:false,error:"Could not process availability. Please try again."},400)}
+    }
     if (url.pathname === "/api/health") {
       return new Response("ok", { headers: { "content-type": "text/plain; charset=utf-8" } });
     }
