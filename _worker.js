@@ -31,9 +31,12 @@ const pingPongBackend = {
 
     // Direct scoring is enabled only after the organizer provisions an
     // authorized Apps Script URL and shared secret in Pages.
+    if (["/api/submit-score","/api/reschedule"].includes(url.pathname) && request.method === "POST") {
+      return Response.json({ok:false,error:"Group stage closed on 18 December."},{status:409});
+    }
     if (url.pathname === "/api/score-status" && request.method === "GET") {
       const configured = Boolean(env.SCORE_WRITE_URL && env.SCORE_WRITE_SECRET);
-      return Response.json({ enabled: configured }, { headers: { "cache-control": "no-store" } });
+      return Response.json({ enabled: false }, { headers: { "cache-control": "no-store" } });
     }
 
     // Same trusted server-to-server bridge as score recording. No player PIN.
