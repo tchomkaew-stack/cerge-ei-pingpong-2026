@@ -1040,7 +1040,7 @@ function renderMyMatches(){
     (kind==="pending"?'<p class="player-fixture-hint">Scheduled time passed. The match may have been rearranged or its result not yet recorded.</p>':"")+
     '<div class="player-fixture-list">'+items.map(m=>playerMatchCard(m,player)).join("")+'</div></section>':"";
   el.innerHTML=matches.length
-    ?group("Remaining matches · arranged time",upcoming,"upcoming")+group("Awaiting result",pending,"pending")+group("Recorded results",completed,"completed")
+    ?group("Unplayed fixtures",upcoming,"upcoming")+group("Unplayed fixtures",pending,"pending")+group("Recorded results",completed,"completed")
     :'<p class="muted-empty">No group-stage fixtures found for this player.</p>';
 }
 
@@ -1559,7 +1559,7 @@ function renderStandings(){
     }else if(wc.length>=3&&wc[1].wins-wc[2].wins===1){
       context.textContent="Close race: one win separates the second and third wildcard candidates. Positions can still change.";
     }else{
-      context.textContent="Only players with at least 3 recorded matches appear here. Positions remain provisional until the group stage ends.";
+      context.textContent="Only players with at least 3 recorded matches appear here. Group standings are final.";
     }
   }
   $("wildcardTable").innerHTML=`<div class="table-wrap"><table><thead><tr><th>#</th><th>Group</th><th>Player</th><th>W</th><th>P</th><th>Win%</th><th>Set%</th><th>PD</th></tr></thead><tbody>${wc.map((x,i)=>`<tr class="${i<2&&!unresolvedTie(wc[1],wc[2])?"rank-wild":""}"><td>${i>0&&unresolvedTie(wc[i-1],x)?"=":i+1}</td><td>${x.group}</td><td>${esc(x.player)}</td><td>${x.wins}</td><td>${x.matches}</td><td>${pct(x.winRate)}</td><td>${pct(x.setRatio)}</td><td>${x.pointDiff}</td></tr>`).join("")}</tbody></table></div>`;
